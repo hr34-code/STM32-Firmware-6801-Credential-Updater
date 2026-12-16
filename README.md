@@ -1,6 +1,6 @@
 # STM32 Firmware 6801 Credential Updater
 
-**Made by HR34**
+**Credits: HR34 & The DIY Daddy**
 
 A simple browser-based tool for a specific inspected STM32 firmware BIN layout.
 
