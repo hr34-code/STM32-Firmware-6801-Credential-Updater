@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f6f8">
+<title>STM32 Firmware 6801 Credential Updater | HR34</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--line:#d9e0e7;--text:#17212b;--muted:#5e6b78;--accent:#087f5b;--accent2:#e8f5ef;--danger:#a52828;--dangerbg:#fff0f0;--info:#174c83;--infobg:#edf5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 12px 28px}
+main{max-width:720px;margin:auto}.top{padding:8px 2px 18px}.brand{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--accent)}h1{font-size:clamp(22px,5vw,29px);line-height:1.2;margin:5px 0}.subtitle{margin:0;color:var(--muted);font-size:14px}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.section h2{font-size:16px;margin:0 0 12px}.step{color:var(--accent);font-weight:800;margin-right:7px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:0 0 5px}
+input[type=text],input[type=password]{width:100%;min-width:0;border:1px solid #c8d1da;border-radius:8px;padding:11px 12px;font:inherit;color:var(--text);background:#fff;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #087f5b18}
+input[readonly]{background:#f7f9fa;color:#33414d}
+input[type=file]{display:block;width:100%;max-width:100%;font:14px system-ui;color:var(--text)}
+input[type=file]::file-selector-button{border:1px solid #bdc8d2;border-radius:7px;padding:9px 12px;background:#f2f5f7;color:#17212b;font-weight:650;margin-right:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+button{font:650 14px system-ui;border-radius:8px;padding:10px 13px;border:1px solid #c5cfd8;background:#f5f7f8;color:#1b2732;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);border-color:var(--accent);color:#fff}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions .primary{flex:1}
+.muted{font-size:13px;color:var(--muted);margin:8px 0 0}.meta{font-size:13px;color:var(--accent);overflow-wrap:anywhere;margin-top:9px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.fact{border:1px solid var(--line);background:#fafbfc;border-radius:8px;padding:9px}.fact small{display:block;color:var(--muted)}.fact b{font-size:13px;overflow-wrap:anywhere}
+.status{display:none;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;padding:11px 12px;margin-top:12px;font-size:13px}.status.ok{display:block;background:var(--accent2);color:#075b40;border:1px solid #b8dfcd}.status.err{display:block;background:var(--dangerbg);color:var(--danger);border:1px solid #efcaca}.status.info{display:block;background:var(--infobg);color:var(--info);border:1px solid #c8dcf4}
+.note{font-size:13px;color:#5c4a22;background:#fff9e8;border:1px solid #ead9a8;border-radius:8px;padding:11px}.filename{font-size:13px;overflow-wrap:anywhere;padding:9px 10px;background:#f7f9fa;border:1px solid var(--line);border-radius:8px}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(max-width:560px){.grid,.facts{grid-template-columns:1fr}.section{padding:14px}.actions button{width:100%}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">HR34 · FIRMWARE TOOLS</div><h1>STM32 Firmware 6801 Credential Updater</h1><p class="subtitle">Simple browser tool · Works on mobile and desktop</p></header>
+
+<section class="section">
+<h2><span class="step">1.</span>Choose firmware</h2>
+<input id="file" type="file" accept=".bin,.fw,.img,application/octet-stream">
+<div id="meta" class="meta">No file selected</div>
+<div id="facts" class="facts" hidden><div class="fact"><small>File size</small><b id="size">—</b></div><div class="fact"><small>Firmware layout</small><b id="layout">—</b></div></div>
+</section>
+
+<section class="section">
+<h2><span class="step">2.</span>Detected current credentials</h2>
+<div class="grid">
+<div class="field"><label for="oldUser">Current username</label><input id="oldUser" type="text" readonly placeholder="Choose firmware first"></div>
+<div class="field"><label for="oldPass">Current password</label><div class="row"><input id="oldPass" type="password" readonly placeholder="Choose firmware first"><button id="showOld" type="button" disabled>Show</button></div></div>
+</div>
+<p class="muted">Read from the selected BIN. Passwords shorter than 16 characters are supported when the remaining field bytes are zero-padded.</p>
+</section>
+
+<section class="section">
+<h2><span class="step">3.</span>Enter new credentials</h2>
+<div class="grid">
+<div class="field"><label for="newUser">New username · exactly 8 ASCII characters</label><input id="newUser" type="text" maxlength="8" autocomplete="off" placeholder="8 characters"></div>
+<div class="field"><label for="newPass">New password · 1–16 ASCII characters</label><div class="row"><input id="newPass" type="password" maxlength="16" autocomplete="new-password" placeholder="1–16 characters"><button id="showNew" type="button">Show</button></div></div>
+</div>
+<p class="muted">The new password is not printed in the result message.</p>
+<div style="margin-top:13px"><label>Output filename preview</label><div id="filename" class="filename">Choose a firmware and enter a new username.</div></div>
+<div class="actions"><button id="patch" class="primary" disabled>Patch &amp; Download BIN</button><button id="clear" type="button">Clear new fields</button></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</section>
+
+<section class="section">
+<h2><span class="step">4.</span>Checks and safety</h2>
+<div class="facts">
+<div class="fact"><small>Password field offset</small><b>0x3771 · 16 bytes</b></div>
+<div class="fact"><small>Username field offset</small><b>0x3783 · 8 bytes</b></div>
+</div>
+<p class="muted">The tool checks the expected offsets, field terminators and output bytes. It keeps the original file unchanged and creates a separate download.</p>
+<div class="note" style="margin-top:12px">This is a targeted byte-level patcher for the inspected firmware layout, not a universal STM32 updater. It does not recalculate CRC/checksum, signatures, encryption or secure-boot metadata, and cannot confirm that the device will boot or accept the new login. Keep an untouched backup and a tested recovery method. Only modify devices and firmware you own or are authorized to service.</div>
+</section>
+<footer class="footer">STM32 Firmware 6801 Credential Updater · Made by HR34</footer>
+</main>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id),P=0x3771,U=0x3783,MIN=U+10,enc=new TextEncoder();
+let source=null,detected=null;
+const printable=s=>/^[\x20-\x7e]+$/.test(s);
+function status(t,k="info"){$("status").textContent=t;$("status").className="status "+k;}
+function userAt(b){const a=b.slice(U,U+8);if(a.some(x=>x<0x20||x>0x7e))throw Error("Username field contains non-printable bytes.");return new TextDecoder().decode(a);}
+function passAt(b){const a=b.slice(P,P+16);let n=a.indexOf(0);if(n<0)n=16;for(let i=0;i<n;i++)if(a[i]<0x20||a[i]>0x7e)throw Error("Password contains non-printable bytes before padding.");for(let i=n;i<16;i++)if(a[i]!==0)throw Error("Password padding is invalid: non-zero data follows a NUL byte.");return new TextDecoder().decode(a.slice(0,n));}
+function terminators(b){if(b[P+16]!==13||b[P+17]!==0)throw Error("Password terminator mismatch.");if(b[U+8]!==13||b[U+9]!==0)throw Error("Username terminator mismatch.");}
+function resetDetected(){$("oldUser").value="";$("oldPass").value="";$("showOld").disabled=true;$("patch").disabled=true;$("facts").hidden=true;source=null;detected=null;updateName();}
+function outputName(){
+ if(!source)return "Choose a firmware and enter a new username.";
+ const n=$("newUser").value;
+ if(n.length!==8||!printable(n))return "Enter a valid 8-character username to preview the filename.";
+ const name=source.file.name;
+ return name.includes(detected.user)?name.replace(detected.user,n):name.replace(/\.bin$/i,"")+"_"+n+".bin";
+}
+function updateName(){$("filename").textContent=outputName();}
+$("file").addEventListener("change",async e=>{
+ const f=e.target.files&&e.target.files[0];resetDetected();
+ if(!f){$("meta").textContent="No file selected";status("No file selected.");return;}
+ $("meta").textContent=f.name+" · "+f.size.toLocaleString()+" bytes";
+ try{
+  if(f.size<MIN)throw Error("File is too small for the expected firmware layout. Select the actual BIN file, not a ZIP.");
+  const b=new Uint8Array(await f.arrayBuffer());terminators(b);
+  const user=userAt(b),pass=passAt(b);if(!user||!pass)throw Error("Credential field is empty.");
+  source={file:f,bytes:b};detected={user,pass};
+  $("oldUser").value=user;$("oldPass").value=pass;$("showOld").disabled=false;
+  $("size").textContent=b.length.toLocaleString()+" bytes";$("layout").textContent="Offsets and terminators match";$("facts").hidden=false;$("patch").disabled=false;
+  updateName();status("Firmware layout verified. Current credentials detected.","ok");
+ }catch(err){resetDetected();status("File could not be used: "+err.message+"\nNo changes made.","err");}
+});
+$("newUser").addEventListener("input",updateName);
+$("showOld").addEventListener("click",()=>{const x=$("oldPass"),v=x.type==="password";x.type=v?"text":"password";$("showOld").textContent=v?"Hide":"Show";});
+$("showNew").addEventListener("click",()=>{const x=$("newPass"),v=x.type==="password";x.type=v?"text":"password";$("showNew").textContent=v?"Hide":"Show";});
+$("clear").addEventListener("click",()=>{$("newUser").value="";$("newPass").value="";updateName();status("New credential fields cleared.");});
+$("patch").addEventListener("click",()=>{
+ try{
+  if(!source||!detected)throw Error("Choose a compatible BIN first.");
+  const nu=$("newUser").value,np=$("newPass").value;
+  if(nu.length!==8||!printable(nu))throw Error("New username must be exactly 8 printable ASCII characters.");
+  if(np.length<1||np.length>16||!printable(np))throw Error("New password must be 1–16 printable ASCII characters.");
+  const b=source.bytes;if(userAt(b)!==detected.user||passAt(b)!==detected.pass)throw Error("Source data changed. Select the BIN again.");
+  const out=b.slice();out.set(enc.encode(nu),U);const field=new Uint8Array(16);field.set(enc.encode(np));out.set(field,P);
+  terminators(out);
+  if(userAt(out)!==nu||passAt(out)!==np||out.length!==b.length)throw Error("Output verification failed.");
+  let changed=0;for(let i=0;i<out.length;i++)if(out[i]!==b[i])changed++;
+  const name=outputName(),blob=new Blob([out],{type:"application/octet-stream"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  status("Patch created and download started.\nOld username: "+detected.user+"\nNew username: "+nu+"\nOutput file: "+name+"\nBytes changed: "+changed+"\nFile size: "+out.length.toLocaleString()+" bytes\n\nByte-level verification passed. Firmware integrity and device login have not been tested.","ok");
+ }catch(err){status("Patch failed: "+err.message,"err");}
+});
+})();
+</script></body></html>
